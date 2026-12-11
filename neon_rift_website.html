@@ -1,0 +1,1609 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEON RIFT — Survive the Collapse</title>
+<meta name="description" content="Pilot your ship, survive enemy waves, evolve your weapons, and defeat the bosses in NEON RIFT.">
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ background:#050510;
+ color:white;
+ font-family:Arial;
+ overflow:hidden;
+}
+
+canvas{display:block}
+
+#hud{
+ position:absolute;
+ top:12px;
+ left:12px;
+ right:12px;
+ display:flex;
+ justify-content:space-between;
+ gap:7px;
+ pointer-events:none;
+}
+
+.panel{
+ background:#101a30ed;
+ border:1px solid #284565;
+ border-radius:9px;
+ padding:10px;
+}
+
+.logo{
+ font-family:Orbitron;
+ color:#00eaff;
+ letter-spacing:3px;
+ font-size:19px;
+}
+
+.stat{
+ font-size:11px;
+ color:#9bb6d2;
+ margin-top:5px;
+}
+
+.value{
+ font-family:Orbitron;
+ font-size:18px;
+}
+
+.bar{
+ height:7px;
+ background:#29334b;
+ width:140px;
+ margin-top:6px;
+ border-radius:8px;
+ overflow:hidden;
+}
+
+.fill{
+ height:100%;
+ background:#00eaff;
+}
+
+#health{background:#ff3b77}
+#bossfill{background:#ff174f}
+
+#overlay{
+ position:absolute;
+ inset:0;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ background:#030611ed;
+ overflow:auto;
+ padding:15px;
+}
+
+.screen{
+ background:linear-gradient(145deg,#142440,#080b19);
+ border:1px solid #315779;
+ border-radius:16px;
+ padding:28px;
+ width:min(580px,95vw);
+ text-align:center;
+ box-shadow:0 0 60px #00eaff22;
+}
+
+.title{
+ font-family:Orbitron;
+ font-size:clamp(36px,8vw,62px);
+ font-weight:900;
+ color:#00eaff;
+ text-shadow:0 0 25px #00eaff;
+}
+
+.sub{
+ letter-spacing:3px;
+ color:#a5bed9;
+ margin:12px;
+}
+
+button{
+ background:linear-gradient(90deg,#00bcd4,#704bff);
+ color:white;
+ border:0;
+ border-radius:7px;
+ padding:14px 24px;
+ font-family:Orbitron;
+ font-weight:bold;
+ cursor:pointer;
+ margin-top:15px;
+}
+
+button:hover{filter:brightness(1.3)}
+
+.hidden{display:none!important}
+
+#upgrades{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:10px;
+ margin-top:18px;
+}
+
+.upgrade{
+ background:#152943;
+ padding:16px;
+ border:1px solid #315779;
+ border-radius:8px;
+ cursor:pointer;
+ text-align:left;
+ min-height:105px;
+}
+
+.upgrade:hover{
+ border-color:#00eaff;
+ background:#1c3555;
+}
+
+.upgrade b{
+ color:#00eaff;
+ display:block;
+ font-family:Orbitron;
+ font-size:12px;
+}
+
+.upgrade small{
+ display:block;
+ color:#b5c7d9;
+ margin-top:8px;
+ line-height:1.5;
+}
+
+#boss{
+ position:absolute;
+ top:105px;
+ left:50%;
+ transform:translateX(-50%);
+ display:none;
+ text-align:center;
+}
+
+#boss .bar{width:min(300px,70vw)}
+
+#toast{
+ position:absolute;
+ top:155px;
+ left:50%;
+ transform:translateX(-50%);
+ font-family:Orbitron;
+ color:#00eaff;
+ text-shadow:0 0 15px #00eaff;
+ text-align:center;
+ width:90%;
+ pointer-events:none;
+}
+
+#bottom{
+ position:absolute;
+ bottom:12px;
+ text-align:center;
+ width:100%;
+ color:#8aa8c7;
+ letter-spacing:1px;
+ font-size:11px;
+ pointer-events:none;
+}
+
+#weapon{color:#e9a5ff}
+
+@media(max-width:550px){
+ .panel{padding:6px}
+ .bar{width:75px}
+ .logo{font-size:12px}
+ .stat{font-size:9px}
+ .value{font-size:13px}
+ .screen{padding:18px}
+ #upgrades{grid-template-columns:1fr}
+}
+
+
+/* ===== NEON RIFT WEBSITE / LANDING PAGE ===== */
+html{scroll-behavior:smooth}
+body:not(.playing){overflow:hidden}
+body:not(.playing) #game,
+body:not(.playing) #hud,
+body:not(.playing) #boss,
+body:not(.playing) #toast,
+body:not(.playing) #bottom,
+body:not(.playing) #overlay,
+body.playing #landing{display:none!important}
+#landing{position:fixed;inset:0;z-index:20;overflow-y:auto;overflow-x:hidden;background:#050711;color:#eef8ff;font-family:Arial,sans-serif;scrollbar-color:#15516a #070c18}
+#landing *{box-sizing:border-box}
+.site-nav{height:76px;position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,5vw,76px);background:#050711eF;border-bottom:1px solid #18334b;backdrop-filter:blur(14px)}
+.site-brand{font-family:Orbitron,Arial,sans-serif;font-size:20px;font-weight:900;letter-spacing:3px;color:#00eaff;text-shadow:0 0 18px #00dfff66}
+.site-nav-links{display:flex;gap:25px;align-items:center}.site-nav a{color:#b7cce0;text-decoration:none;font-size:13px;font-weight:bold;letter-spacing:1px}.site-nav a:hover{color:#00eaff}
+.site-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid #34eaff66;border-radius:7px;padding:14px 22px;background:linear-gradient(100deg,#00a9c8,#6247e8);color:white!important;text-decoration:none;font-family:Orbitron,Arial,sans-serif;font-size:12px;font-weight:900;letter-spacing:1.5px;cursor:pointer;box-shadow:0 0 28px #00dfff25;transition:.2s}.site-btn:hover{transform:translateY(-2px);filter:brightness(1.2);box-shadow:0 0 34px #00dfff55}
+.site-btn.secondary{background:#101c30;border-color:#31516e;box-shadow:none}
+.hero{position:relative;min-height:590px;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:30px;padding:70px clamp(20px,7vw,110px) 80px;overflow:hidden;background:radial-gradient(ellipse at 75% 48%,#142f56 0%,#091329 35%,#050711 73%)}
+.hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#18334b33 1px,transparent 1px),linear-gradient(90deg,#18334b33 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(to bottom,transparent,#000 25%,#000 80%,transparent);pointer-events:none}
+.hero-copy,.hero-art{position:relative;z-index:1}.eyebrow{color:#00eaff;font-family:Orbitron,Arial,sans-serif;font-size:11px;font-weight:bold;letter-spacing:4px}.hero h1{font-family:Orbitron,Arial,sans-serif;font-size:clamp(48px,8vw,100px);line-height:.98;margin:18px 0;color:#f5fbff;letter-spacing:2px;text-shadow:0 0 30px #00dfff55}.hero h1 span{display:block;color:#00eaff;text-shadow:0 0 28px #00dfff99}.hero-copy p{max-width:540px;color:#a9bfd6;font-size:17px;line-height:1.8;margin:22px 0 28px}.hero-actions{display:flex;gap:13px;flex-wrap:wrap}.hero-note{margin-top:25px;color:#69849f;font-size:11px;letter-spacing:1.5px}
+.hero-art{min-height:370px;display:flex;align-items:center;justify-content:center}.hero-art svg{width:min(100%,570px);height:auto;overflow:visible;filter:drop-shadow(0 0 26px #00cfff22)}
+.site-section{padding:82px clamp(20px,7vw,110px)}.site-section.alt{background:#091020;border-top:1px solid #152d45;border-bottom:1px solid #152d45}.section-kicker{font-family:Orbitron,Arial,sans-serif;color:#00dff5;font-size:10px;letter-spacing:4px;font-weight:bold}.site-section h2{font-family:Orbitron,Arial,sans-serif;font-size:clamp(27px,4vw,43px);margin:12px 0;color:#f1f8ff}.section-intro{max-width:720px;color:#9fb5ca;line-height:1.8;font-size:15px}.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:17px;margin-top:34px}.feature-card{min-height:205px;padding:25px;border:1px solid #203c58;border-radius:12px;background:linear-gradient(145deg,#12233b,#0a1222);box-shadow:0 12px 35px #0003}.feature-icon{width:42px;height:42px;display:grid;place-items:center;border:1px solid #00dff566;border-radius:10px;color:#00eaff;font-size:21px;background:#00dfff0c}.feature-card h3{font-family:Orbitron,Arial,sans-serif;font-size:14px;color:#e9f8ff;margin:19px 0 10px}.feature-card p{color:#91a9c2;font-size:13px;line-height:1.7;margin:0}
+.how-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-top:32px}.how-card{padding:21px;border-radius:10px;background:#0c1729;border:1px solid #1d3a56}.keycap{display:inline-flex;min-width:35px;height:35px;align-items:center;justify-content:center;padding:0 8px;margin:0 3px 7px 0;border:1px solid #42708f;border-bottom-width:3px;border-radius:6px;background:#142b45;color:#00eaff;font-family:Orbitron,Arial,sans-serif;font-size:11px}.how-card h3{font-size:14px;color:#effaff;margin:12px 0 7px}.how-card p{font-size:12px;color:#91a9c2;line-height:1.65;margin:0}
+.enemy-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:17px;margin-top:34px}.enemy-card{position:relative;overflow:hidden;min-height:185px;padding:22px;border-radius:12px;border:1px solid #263d5c;background:radial-gradient(circle at 80% 20%,#28365c,#10182c 58%,#0a1020)}.enemy-orb{width:56px;height:56px;border-radius:50%;margin-bottom:16px;box-shadow:0 0 25px currentColor,inset 0 0 12px #fff8;border:2px solid currentColor}.enemy-card h3{font-family:Orbitron,Arial,sans-serif;font-size:13px;margin:0 0 8px;color:#fff}.enemy-card p{font-size:12px;color:#9db1c8;line-height:1.6;margin:0}.boss-orb{width:65px;height:65px;margin-bottom:14px;background:linear-gradient(135deg,#ff315f,#7a1cff);clip-path:polygon(50% 0,90% 20%,100% 65%,65% 100%,20% 90%,0 45%,25% 10%);filter:drop-shadow(0 0 15px #ff286e)}
+.cta-band{margin:0 clamp(20px,7vw,110px) 80px;padding:48px 30px;text-align:center;border:1px solid #1b6880;border-radius:16px;background:radial-gradient(ellipse at center,#123453,#0b1427 70%);box-shadow:0 0 50px #00dfff12}.cta-band h2{font-family:Orbitron,Arial,sans-serif;font-size:clamp(24px,4vw,38px);margin:0 0 12px}.cta-band p{color:#9eb5cb;margin:0 0 20px;line-height:1.7}.site-footer{padding:25px clamp(20px,7vw,110px);display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;border-top:1px solid #172c43;color:#627d98;font-size:11px;letter-spacing:1px}.site-footer strong{color:#00dff5;font-family:Orbitron,Arial,sans-serif}
+#returnHome{position:absolute;z-index:8;right:14px;bottom:12px;pointer-events:auto;margin:0;padding:9px 13px;font-size:10px;background:#101a30eF;border:1px solid #315779}
+@media(max-width:850px){.hero{grid-template-columns:1fr;padding-top:55px}.hero-art{min-height:260px;max-height:350px}.feature-grid,.enemy-grid{grid-template-columns:repeat(2,1fr)}.how-grid{grid-template-columns:repeat(2,1fr)}.site-nav-links{gap:12px}.site-nav-links a:not(.site-btn){display:none}}
+@media(max-width:520px){.hero{min-height:auto;padding:55px 20px 45px}.hero-art{min-height:200px}.feature-grid,.enemy-grid,.how-grid{grid-template-columns:1fr}.site-section{padding:58px 20px}.site-nav{height:64px}.site-brand{font-size:16px}.site-btn{padding:12px 15px;font-size:10px}.cta-band{margin:0 20px 55px;padding:35px 20px}}
+
+</style>
+</head>
+
+<body>
+
+
+<div id="landing">
+  <nav class="site-nav">
+    <div class="site-brand">✦ NEON RIFT</div>
+    <div class="site-nav-links">
+      <a href="#about">ABOUT</a><a href="#how">HOW TO PLAY</a><a href="#threats">ENEMIES</a>
+      <button class="site-btn" onclick="enterGame()">PLAY NOW ↗</button>
+    </div>
+  </nav>
+  <header class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow">// SYSTEM ONLINE · PILOT NEEDED</div>
+      <h1>NEON <span>RIFT</span></h1>
+      <div class="eyebrow">SURVIVE THE COLLAPSE</div>
+      <p>The Rift is opening. Swarms of hostile entities are closing in. Pilot your ship, blast through endless enemy waves, collect experience, and evolve your weapons before the next boss arrives.</p>
+      <div class="hero-actions"><button class="site-btn" onclick="enterGame()">▶ INITIALIZE GAME</button><a class="site-btn secondary" href="#how">HOW TO PLAY ↓</a></div>
+      <div class="hero-note">FAST-PACED SURVIVAL · WEAPON UPGRADES · BOSS ENCOUNTERS</div>
+    </div>
+    <div class="hero-art" aria-label="Illustration of a neon spaceship surrounded by rift energy">
+      <svg viewBox="0 0 620 440" role="img" aria-hidden="true">
+        <defs>
+          <radialGradient id="riftGlow"><stop stop-color="#00eaff" stop-opacity=".5"/><stop offset=".55" stop-color="#583cff" stop-opacity=".16"/><stop offset="1" stop-color="#050711" stop-opacity="0"/></radialGradient>
+          <linearGradient id="shipPaint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#efffff"/><stop offset=".38" stop-color="#00eaff"/><stop offset="1" stop-color="#5748ff"/></linearGradient>
+          <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <circle cx="315" cy="220" r="205" fill="url(#riftGlow)"/>
+        <g fill="none" stroke-linecap="round" opacity=".8"><ellipse cx="315" cy="220" rx="210" ry="75" stroke="#00eaff" stroke-width="2" transform="rotate(-24 315 220)"/><ellipse cx="315" cy="220" rx="175" ry="112" stroke="#8a55ff" stroke-width="2" transform="rotate(28 315 220)"/><ellipse cx="315" cy="220" rx="145" ry="185" stroke="#00cfff" stroke-width="1" opacity=".45"/></g>
+        <g fill="#bafaff"><circle cx="90" cy="90" r="2"/><circle cx="495" cy="95" r="2"/><circle cx="530" cy="315" r="3"/><circle cx="130" cy="340" r="2"/><circle cx="405" cy="42" r="1.5"/><circle cx="210" cy="55" r="2"/></g>
+        <g transform="translate(310 218) rotate(-18)" filter="url(#glow)">
+          <path d="M92 0 L-53 -48 L-30 -8 L-88 0 L-30 8 L-53 48 Z" fill="url(#shipPaint)" stroke="#d8ffff" stroke-width="2"/>
+          <path d="M54 0 L-34 -12 L-18 0 L-34 12 Z" fill="#fff" opacity=".8"/>
+          <path d="M-48 -34 L-92 -55 L-70 -10 Z M-48 34 L-92 55 L-70 10 Z" fill="#694dff" stroke="#9e8bff" stroke-width="2"/>
+          <path d="M-88 -7 L-130 0 L-88 7" fill="none" stroke="#00eaff" stroke-width="5"/>
+        </g>
+        <g filter="url(#glow)"><path d="M475 160 l22 -22 22 22 -22 22z" fill="#ff397d"/><path d="M120 250 l17 -17 17 17 -17 17z" fill="#a45cff"/><circle cx="500" cy="160" r="35" fill="none" stroke="#ff397d" opacity=".55" stroke-width="2"/></g>
+        <text x="310" y="410" text-anchor="middle" fill="#7ca9c8" font-family="Orbitron,Arial" font-size="11" letter-spacing="5">ENTER THE UNKNOWN</text>
+      </svg>
+    </div>
+  </header>
+  <section class="site-section" id="about">
+    <div class="section-kicker">01 / THE MISSION</div><h2>ONE SHIP. ENDLESS THREATS.</h2>
+    <p class="section-intro">NEON RIFT is a top-down arcade survival shooter. Stay moving, aim carefully, and keep the enemy swarm from overwhelming your ship. Every wave gets more dangerous, but every level gives you a chance to become stronger.</p>
+    <div class="feature-grid">
+      <article class="feature-card"><div class="feature-icon">⚡</div><h3>EVOLVE YOUR WEAPONS</h3><p>Level up and choose upgrades like multi-shot, homing rounds, explosive plasma, chain lightning, and piercing projectiles.</p></article>
+      <article class="feature-card"><div class="feature-icon">◈</div><h3>SURVIVE THE WAVES</h3><p>Face fast attackers, heavy tanks, ranged enemies, splitters, phantoms, bombers, and chargers as the pressure rises.</p></article>
+      <article class="feature-card"><div class="feature-icon">☠</div><h3>DEFEAT THE BOSSES</h3><p>Every fifth wave brings a major boss encounter. Dodge its attacks, keep firing, and claim a huge reward.</p></article>
+    </div>
+  </section>
+  <section class="site-section alt" id="how">
+    <div class="section-kicker">02 / PILOT TRAINING</div><h2>HOW TO PLAY</h2><p class="section-intro">Your goal is simple: stay alive for as long as possible. Collect the glowing experience orbs dropped by defeated enemies to level up and select powerful upgrades.</p>
+    <div class="how-grid">
+      <article class="how-card"><div><span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span></div><h3>MOVE</h3><p>Use WASD or the arrow keys to pilot your ship around the arena.</p></article>
+      <article class="how-card"><div><span class="keycap">MOUSE</span><span class="keycap">HOLD</span></div><h3>AIM & FIRE</h3><p>Move your mouse to aim. Hold the mouse button to fire at incoming enemies.</p></article>
+      <article class="how-card"><div><span class="keycap">SPACE</span></div><h3>DASH</h3><p>Use your dash to burst away from danger. Dash energy recharges over time.</p></article>
+      <article class="how-card"><div><span class="keycap">XP</span><span class="keycap">LEVEL UP</span></div><h3>GROW STRONGER</h3><p>Collect blue XP orbs. When you level up, pause and choose one of the offered upgrades.</p></article>
+    </div>
+  </section>
+  <section class="site-section" id="threats">
+    <div class="section-kicker">03 / HOSTILE CONTACTS</div><h2>KNOW YOUR ENEMY</h2><p class="section-intro">Different enemies require different tactics. Watch their movement, keep your distance, and never let yourself get surrounded.</p>
+    <div class="enemy-grid">
+      <article class="enemy-card"><div class="enemy-orb" style="color:#ff397d;background:#ff397d"></div><h3>SWARMERS</h3><p>Quick basic enemies that chase your ship and attack in groups.</p></article>
+      <article class="enemy-card"><div class="enemy-orb" style="color:#ffae36;background:#ffae36"></div><h3>FAST & CHARGERS</h3><p>Speedy threats that close the distance quickly and punish slow movement.</p></article>
+      <article class="enemy-card"><div class="enemy-orb" style="color:#a45cff;background:#a45cff"></div><h3>HEAVY TANKS</h3><p>Large, durable enemies that take sustained fire to bring down.</p></article>
+      <article class="enemy-card"><div class="enemy-orb" style="color:#32b8ff;background:#32b8ff"></div><h3>RANGED UNITS</h3><p>Keep their distance and launch projectiles toward your position.</p></article>
+      <article class="enemy-card"><div class="enemy-orb" style="color:#ff68d0;background:#ff68d0"></div><h3>SPLITTERS & PHANTOMS</h3><p>Unpredictable enemies that can split into smaller attackers or move in unusual bursts.</p></article>
+      <article class="enemy-card"><div class="boss-orb"></div><h3>RIFT BOSSES</h3><p>Massive threats appear every fifth wave and unleash spreads of dangerous projectiles.</p></article>
+    </div>
+  </section>
+  <section class="cta-band"><div class="section-kicker">THE RIFT IS WAITING</div><h2>READY TO ENTER?</h2><p>Start your run, build your arsenal, and see how many waves you can survive.</p><button class="site-btn" onclick="enterGame()">▶ PLAY NEON RIFT</button></section>
+  <footer class="site-footer"><strong>NEON RIFT</strong><span>SURVIVE THE COLLAPSE</span><span>ARCADE SURVIVAL // PILOT PROTOCOL</span></footer>
+</div>
+<button id="returnHome" class="hidden" onclick="returnToHome()">⌂ HOME</button>
+
+<canvas id="game"></canvas>
+
+<div id="hud">
+
+ <div class="panel">
+  <div class="logo">NEON RIFT</div>
+  <div class="stat">LEVEL <span id="level">1</span></div>
+  <div class="bar">
+   <div class="fill" id="xpbar" style="width:0%"></div>
+  </div>
+  <div class="stat">EXPERIENCE</div>
+ </div>
+
+ <div class="panel">
+  <div class="stat">SCORE</div>
+  <div class="value" id="score">0</div>
+  <div class="stat">
+   WAVE <span id="wave">1</span>
+   · KILLS <span id="kills">0</span>
+  </div>
+  <div class="stat" id="weapon">PLASMA WEAPON</div>
+ </div>
+
+ <div class="panel">
+  <div class="stat">HULL INTEGRITY</div>
+  <div class="value" id="hptext">100 / 100</div>
+  <div class="bar">
+   <div class="fill" id="health" style="width:100%"></div>
+  </div>
+  <div class="stat">DASH: <span id="dash">READY</span></div>
+ </div>
+
+</div>
+
+<div id="boss">
+ <div class="stat" id="bossname">RIFT OVERLORD</div>
+ <div class="bar">
+  <div class="fill" id="bossfill" style="width:100%"></div>
+ </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="bottom">
+ WASD / ARROWS: MOVE · MOUSE: AIM & SHOOT · SPACE: DASH
+</div>
+
+<div id="overlay">
+
+ <div class="screen" id="menu">
+  <div class="title">NEON RIFT</div>
+  <div class="sub">SURVIVE THE COLLAPSE</div>
+
+  <p>
+   Fight through increasingly dangerous waves.
+   Evolve your weapons, defeat powerful bosses
+   and survive the Rift.
+  </p>
+
+  <button onclick="startGame()">INITIALIZE SYSTEM</button>
+
+  <p class="stat">
+   WASD TO MOVE · MOUSE TO SHOOT · SPACE TO DASH
+  </p>
+ </div>
+
+ <div class="screen hidden" id="upgradeScreen">
+  <div class="title" style="font-size:30px">LEVEL UP</div>
+  <div class="sub">SELECT AN UPGRADE</div>
+  <div id="upgrades"></div>
+ </div>
+
+ <div class="screen hidden" id="gameover">
+  <div class="title" style="color:#ff4777">GAME OVER</div>
+  <div class="sub">PILOT DESTROYED</div>
+  <h2 id="finalscore">0</h2>
+  <p id="finalstats"></p>
+  <button onclick="startGame()">REBOOT SYSTEM</button>
+ </div>
+
+</div>
+
+<!-- PART 2 AND PART 3 GO BELOW THIS LINE -->
+
+
+<script>
+const canvas=document.getElementById('game');
+const ctx=canvas.getContext('2d');
+
+let W,H;
+
+function resize(){
+ W=canvas.width=innerWidth;
+ H=canvas.height=innerHeight;
+}
+resize();
+onresize=resize;
+
+let player,enemies,bullets,enemyBullets,orbs,particles;
+
+let running=false;
+let frame=0,score=0,kills=0;
+let wave=1,level=1,xp=0,need=100;
+let spawnTimer=0,fireTimer=0,shake=0;
+
+let keys={};
+let mouse={x:innerWidth/2,y:innerHeight/2,down:false};
+
+let spawned=0,target=0,bossWave=false;
+let levelQueue=0;
+
+let up={
+ damage:1,
+ rate:1,
+ multi:1,
+ armor:0,
+ magnet:1,
+ homing:false,
+ explosive:false,
+ chain:false,
+ pierce:0,
+ bulletSpeed:1,
+ blast:45,
+ chainCount:3,
+ regen:0,
+ crit:0
+};
+
+onkeydown=e=>{
+ keys[e.key.toLowerCase()]=true;
+ if(e.key===' ')e.preventDefault();
+};
+
+onkeyup=e=>keys[e.key.toLowerCase()]=false;
+
+canvas.onmousemove=e=>{
+ mouse.x=e.clientX;
+ mouse.y=e.clientY;
+};
+
+canvas.onmousedown=()=>mouse.down=true;
+onmouseup=()=>mouse.down=false;
+canvas.oncontextmenu=e=>e.preventDefault();
+
+function startGame(){
+
+ player={
+  x:W/2,y:H/2,
+  hp:100,max:100,
+  speed:3.5,
+  damage:20,
+  rate:1,
+  dash:100,
+  inv:0
+ };
+
+ enemies=[];
+ bullets=[];
+ enemyBullets=[];
+ orbs=[];
+ particles=[];
+
+ score=0;
+ kills=0;
+ wave=1;
+ level=1;
+ xp=0;
+ need=100;
+
+ frame=0;
+ spawnTimer=0;
+ fireTimer=0;
+ shake=0;
+
+ spawned=0;
+ target=0;
+ bossWave=false;
+ levelQueue=0;
+
+ up={
+  damage:1,rate:1,multi:1,armor:0,magnet:1,
+  homing:false,explosive:false,chain:false,
+  pierce:0,bulletSpeed:1,blast:45,
+  chainCount:3,regen:0,crit:0
+ };
+
+ ['menu','upgradeScreen','gameover'].forEach(id=>
+ document.getElementById(id).classList.add('hidden')
+ );
+
+ document.getElementById('overlay').classList.add('hidden');
+ document.getElementById('boss').style.display='none';
+
+ beginWave();
+
+ running=true;
+ requestAnimationFrame(loop);
+}
+
+function beginWave(){
+
+ spawned=0;
+ bossWave=wave%5===0;
+
+ target=bossWave?1:Math.min(12+wave*3,55);
+
+ spawnTimer=35;
+
+ message(bossWave?'WARNING: BOSS APPROACHING':'WAVE '+wave);
+}
+
+let toastTimer;
+
+function message(t){
+
+ let el=document.getElementById('toast');
+
+ el.textContent=t;
+ el.style.opacity=1;
+
+ clearTimeout(toastTimer);
+
+ toastTimer=setTimeout(()=>{
+  el.style.opacity=0;
+ },1800);
+}
+
+function burst(x,y,color,n=12){
+
+ for(let i=0;i<n;i++){
+
+  let a=Math.random()*Math.PI*2;
+  let s=Math.random()*4;
+
+  particles.push({
+   x,y,
+   vx:Math.cos(a)*s,
+   vy:Math.sin(a)*s,
+   life:35,
+   max:35,
+   color
+  });
+ }
+}
+
+function spawn(type){
+
+ let side=Math.floor(Math.random()*4);
+
+ let x=side===0?-20:
+       side===1?W+20:
+       Math.random()*W;
+
+ let y=side===2?-20:
+       side===3?H+20:
+       Math.random()*H;
+
+ if(type==='random'){
+
+  let r=Math.random();
+
+  if(wave<2)type=r<.65?'normal':'fast';
+  else if(r<.22)type='fast';
+  else if(r<.43)type='tank';
+  else if(r<.59)type='shooter';
+  else if(r<.73)type='splitter';
+  else if(r<.84)type='phantom';
+  else if(r<.93)type='bomber';
+  else type='charger';
+ }
+
+ let stats={
+
+  normal:[35,1.5,12,'#ff397d',12],
+  fast:[23,2.9,9,'#ffae36',16],
+  tank:[170,.8,21,'#a45cff',28],
+  shooter:[65,1.1,14,'#32b8ff',18],
+  splitter:[85,1.4,15,'#ff68d0',20],
+  phantom:[65,2.1,13,'#c3a1ff',18],
+  bomber:[55,1.8,13,'#ff5c35',30],
+  charger:[95,1.3,16,'#ffe45c',23],
+  mini:[15,2.7,7,'#ff9de8',8],
+  boss:[1800,.95,39,'#ff174f',42],
+  boss2:[3000,1.15,46,'#a500ff',55],
+  boss3:[4500,1.3,53,'#ff8c00',65]
+ };
+
+ let s=stats[type];
+ let scale=1+wave*.16;
+
+ let e={
+  x,y,
+  hp:s[0]*scale,
+  max:s[0]*scale,
+  speed:s[1]+Math.min(wave*.025,.8),
+  r:s[2],
+  color:s[3],
+  type,
+  damage:s[4]+Math.floor(wave*.9),
+  attack:0,
+  phase:Math.random()*6,
+  charge:0,
+  flash:0
+ };
+
+ enemies.push(e);
+
+ if(type.startsWith('boss')){
+
+  document.getElementById('boss').style.display='block';
+
+  document.getElementById('bossname').textContent=
+   type==='boss'?'RIFT OVERLORD':
+   type==='boss2'?'VOID DESTROYER':
+   'THE ANNIHILATOR';
+
+  message('BOSS DETECTED');
+ }
+}
+
+function nearestEnemy(x,y){
+
+ let best=null;
+ let dist=Infinity;
+
+ enemies.forEach(e=>{
+
+  let d=Math.hypot(e.x-x,e.y-y);
+
+  if(d<dist){
+   dist=d;
+   best=e;
+  }
+
+ });
+
+ return best;
+}
+
+function shoot(){
+
+ let a=Math.atan2(
+  mouse.y-player.y,
+  mouse.x-player.x
+ );
+
+ for(let i=0;i<up.multi;i++){
+
+  let angle=a+(i-(up.multi-1)/2)*.16;
+  let speed=9*up.bulletSpeed;
+
+  bullets.push({
+   x:player.x,
+   y:player.y,
+   vx:Math.cos(angle)*speed,
+   vy:Math.sin(angle)*speed,
+   damage:player.damage*up.damage,
+   life:110,
+   dead:false,
+   homing:up.homing,
+   explosive:up.explosive,
+   pierce:up.pierce,
+   hit:[],
+   radius:4
+  });
+
+ }
+
+ burst(player.x,player.y,'#00eaff',3);
+}
+
+function chainAttack(target){
+
+ if(!target)return;
+
+ let current=target;
+ let hit=[];
+ let count=up.chainCount;
+ let damage=player.damage*up.damage*1.5;
+
+ for(let i=0;i<count&&current;i++){
+
+  if(hit.includes(current))break;
+
+  hit.push(current);
+  current.hp-=damage;
+  current.flash=5;
+
+  let next=null;
+  let dist=180;
+
+  enemies.forEach(e=>{
+
+   if(!hit.includes(e)){
+
+    let d=Math.hypot(e.x-current.x,e.y-current.y);
+
+    if(d<dist){
+     dist=d;
+     next=e;
+    }
+   }
+
+  });
+
+  if(next){
+
+   particles.push({
+    x:current.x,
+    y:current.y,
+    vx:0,vy:0,
+    life:10,
+    max:10,
+    color:'#aaffff',
+    line:{x:next.x,y:next.y}
+   });
+
+  }
+
+  current=next;
+  damage*=.78;
+ }
+}
+
+function explode(x,y,damage){
+
+ burst(x,y,'#ff9a35',24);
+
+ particles.push({
+  x,y,
+  vx:0,vy:0,
+  life:15,
+  max:15,
+  color:'#ffcf54',
+  ring:up.blast
+ });
+
+ enemies.forEach(e=>{
+
+  if(Math.hypot(e.x-x,e.y-y)<up.blast){
+   e.hp-=damage;
+  }
+
+ });
+}
+
+function gain(n){
+
+ xp+=n;
+
+ if(xp>=need){
+
+  xp-=need;
+  need=Math.floor(need*1.35);
+
+  level++;
+  levelQueue++;
+
+  if(running)upgradeMenu();
+ }
+}
+
+function upgradeMenu(){
+
+ if(levelQueue<=0||!running)return;
+
+ running=false;
+
+ let opts=[
+
+ ['OVERCHARGE','Increase weapon damage by 35%',()=>{
+  player.damage*=1.35;
+ }],
+
+ ['RAPID FIRE','Shoot 25% faster',()=>{
+  player.rate*=1.25;
+ }],
+
+ ['PHASE ENGINE','Increase movement speed by 20%',()=>{
+  player.speed*=1.2;
+ }],
+
+ ['REINFORCED HULL','Increase max health and restore 40 HP',()=>{
+  player.max+=20;
+  player.hp=Math.min(player.max,player.hp+40);
+ }],
+
+ ['MULTI SHOT','Fire an additional projectile',()=>{
+  up.multi=Math.min(7,up.multi+1);
+ }],
+
+ ['VOID ARMOR','Reduce incoming damage by 15%',()=>{
+  up.armor=Math.min(.75,up.armor+.15);
+ }],
+
+ ['MAGNETIC FIELD','Increase pickup attraction',()=>{
+  up.magnet++;
+ }],
+
+ ['PLASMA CORE','Increase projectile speed by 20%',()=>{
+  up.bulletSpeed*=1.2;
+ }],
+
+ ['HOMING ROUNDS','Projectiles track nearby enemies',()=>{
+  up.homing=true;
+ }],
+
+ ['EXPLOSIVE ROUNDS','Projectiles explode on impact',()=>{
+  up.explosive=true;
+  up.blast+=15;
+ }],
+
+ ['CHAIN LIGHTNING','Replace bullets with chaining lightning',()=>{
+  up.chain=true;
+  up.chainCount=Math.min(8,up.chainCount+2);
+ }],
+
+ ['PIERCING SHOTS','Projectiles pass through another enemy',()=>{
+  up.pierce=Math.min(6,up.pierce+1);
+ }],
+
+ ['CRITICAL STRIKE','Increase critical hit chance',()=>{
+  up.crit=Math.min(.65,up.crit+.15);
+ }],
+
+ ['NANOBOTS','Regenerate 1 HP every second',()=>{
+  up.regen+=1;
+ }],
+
+ ['BLAST EXPANSION','Increase explosion radius',()=>{
+  up.blast+=25;
+ }],
+
+ ['ENERGY RESERVE','Increase dash recharge speed',()=>{
+  player.dash=Math.min(100,player.dash+40);
+ }]
+
+ ];
+
+ opts=opts.sort(()=>Math.random()-.5).slice(0,4);
+
+ let box=document.getElementById('upgrades');
+ box.innerHTML='';
+
+ opts.forEach(o=>{
+
+  let d=document.createElement('div');
+
+  d.className='upgrade';
+  d.innerHTML='<b>'+o[0]+'</b><small>'+o[1]+'</small>';
+
+  d.onclick=()=>{
+
+   o[2]();
+   levelQueue--;
+
+   document.getElementById('upgradeScreen').classList.add('hidden');
+   document.getElementById('overlay').classList.add('hidden');
+
+   running=true;
+
+   if(levelQueue>0)upgradeMenu();
+   else requestAnimationFrame(loop);
+  };
+
+  box.appendChild(d);
+ });
+
+ ['menu','gameover'].forEach(id=>
+  document.getElementById(id).classList.add('hidden')
+ );
+
+ document.getElementById('upgradeScreen').classList.remove('hidden');
+ document.getElementById('overlay').classList.remove('hidden');
+}
+</script>
+
+<script>
+function hurt(n){
+
+ if(player.inv>0)return;
+
+ player.hp-=Math.max(1,n*(1-up.armor));
+ player.inv=38;
+ shake=10;
+
+ burst(player.x,player.y,'#ff3355',20);
+
+ if(player.hp<=0)endGame();
+}
+
+function endGame(){
+
+ running=false;
+
+ document.getElementById('finalscore').textContent=
+ score.toLocaleString()+' POINTS';
+
+ document.getElementById('finalstats').textContent=
+ 'WAVE '+wave+' · '+kills+' KILLS · LEVEL '+level;
+
+ document.getElementById('upgradeScreen').classList.add('hidden');
+ document.getElementById('gameover').classList.remove('hidden');
+ document.getElementById('overlay').classList.remove('hidden');
+}
+
+function update(){
+
+ frame++;
+
+ if(shake>0)shake*=.85;
+ if(player.inv>0)player.inv--;
+
+ player.dash=Math.min(100,player.dash+.32);
+
+ if(frame%60===0&&up.regen>0){
+  player.hp=Math.min(player.max,player.hp+up.regen);
+ }
+
+ // PLAYER MOVEMENT
+
+ let dx=0,dy=0;
+
+ if(keys.w||keys.arrowup)dy--;
+ if(keys.s||keys.arrowdown)dy++;
+ if(keys.a||keys.arrowleft)dx--;
+ if(keys.d||keys.arrowright)dx++;
+
+ let len=Math.hypot(dx,dy)||1;
+
+ let dash=keys[' ']&&player.dash>=60;
+
+ if(dash){
+  player.dash-=60;
+  player.inv=24;
+  burst(player.x,player.y,'#00eaff',20);
+ }
+
+ let speed=player.speed*(dash?3:1);
+
+ player.x=Math.max(15,Math.min(W-15,player.x+dx/len*speed));
+ player.y=Math.max(15,Math.min(H-15,player.y+dy/len*speed));
+
+ // SHOOTING
+
+ if(mouse.down&&frame-fireTimer>Math.max(5,14/player.rate)){
+
+  if(up.chain){
+   chainAttack(nearestEnemy(player.x,player.y));
+   fireTimer=frame+2;
+  }else{
+   shoot();
+   fireTimer=frame;
+  }
+ }
+
+ // SPAWN ENEMIES
+
+ if(spawned<target&&--spawnTimer<=0){
+
+  if(bossWave){
+
+   let type=wave<10?'boss':wave<20?'boss2':'boss3';
+   spawn(type);
+
+  }else{
+   spawn('random');
+  }
+
+  spawned++;
+
+  spawnTimer=bossWave?999999:Math.max(12,65-wave*2);
+ }
+
+ // PLAYER PROJECTILES
+
+ bullets.forEach(b=>{
+
+  if(b.homing){
+
+   let t=nearestEnemy(b.x,b.y);
+
+   if(t){
+
+    let a=Math.atan2(t.y-b.y,t.x-b.x);
+    let sp=Math.hypot(b.vx,b.vy);
+
+    b.vx+=(Math.cos(a)*sp-b.vx)*.045;
+    b.vy+=(Math.sin(a)*sp-b.vy)*.045;
+   }
+  }
+
+  b.x+=b.vx;
+  b.y+=b.vy;
+  b.life--;
+
+  enemies.forEach(e=>{
+
+   if(b.dead||b.hit.includes(e))return;
+
+   if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+b.radius){
+
+    let damage=b.damage*(Math.random()<up.crit?2:1);
+
+    e.hp-=damage;
+    e.flash=5;
+
+    b.hit.push(e);
+
+    if(b.explosive){
+     explode(b.x,b.y,b.damage);
+    }
+
+    if(b.pierce>0){
+     b.pierce--;
+    }else{
+     b.dead=true;
+    }
+   }
+
+  });
+
+ });
+
+ bullets=bullets.filter(b=>
+  !b.dead&&b.life>0&&
+  b.x>-100&&b.x<W+100&&
+  b.y>-100&&b.y<H+100
+ );
+
+ // ENEMY AI
+
+ enemies.forEach(e=>{
+
+  let a=Math.atan2(player.y-e.y,player.x-e.x);
+  let d=Math.hypot(player.x-e.x,player.y-e.y);
+
+  e.attack++;
+
+  if(e.flash>0)e.flash--;
+
+  // BOSS
+
+  if(e.type==='boss'||e.type==='boss2'||e.type==='boss3'){
+
+   e.phase+=.025;
+
+   e.x+=Math.cos(a)*e.speed*.5+Math.sin(e.phase)*1.7;
+   e.y+=Math.sin(a)*e.speed*.5+Math.cos(e.phase)*1.7;
+
+   if(e.attack>(e.type==='boss'?85:65)){
+
+    e.attack=0;
+
+    let count=e.type==='boss'?12:18;
+
+    for(let i=0;i<count;i++){
+
+     let z=i*Math.PI*2/count+frame*.012;
+
+     enemyBullets.push({
+      x:e.x,y:e.y,
+      vx:Math.cos(z)*(e.type==='boss'?3.2:4),
+      vy:Math.sin(z)*(e.type==='boss'?3.2:4),
+      damage:e.damage,
+      dead:false
+     });
+
+    }
+   }
+
+   document.getElementById('bossfill').style.width=
+    Math.max(0,e.hp/e.max*100)+'%';
+  }
+
+  // SHOOTER
+
+  else if(e.type==='shooter'){
+
+   if(d<240){
+    e.x-=Math.cos(a)*e.speed;
+    e.y-=Math.sin(a)*e.speed;
+   }
+
+   else if(d>330){
+    e.x+=Math.cos(a)*e.speed*.5;
+    e.y+=Math.sin(a)*e.speed*.5;
+   }
+
+   if(e.attack>95){
+
+    e.attack=0;
+
+    enemyBullets.push({
+     x:e.x,y:e.y,
+     vx:Math.cos(a)*4,
+     vy:Math.sin(a)*4,
+     damage:e.damage,
+     dead:false
+    });
+   }
+  }
+
+  // PHANTOM
+
+  else if(e.type==='phantom'){
+
+   e.x+=Math.cos(a)*e.speed*
+    (Math.sin(frame*.08)>0?1:.45);
+
+   e.y+=Math.sin(a)*e.speed*
+    (Math.sin(frame*.08)>0?1:.45);
+  }
+
+  // CHARGER
+
+  else if(e.type==='charger'){
+
+   if(e.charge>0){
+
+    e.x+=Math.cos(e.chargeAngle)*e.speed*4;
+    e.y+=Math.sin(e.chargeAngle)*e.speed*4;
+
+    e.charge--;
+
+   }else{
+
+    e.x+=Math.cos(a)*e.speed*.6;
+    e.y+=Math.sin(a)*e.speed*.6;
+
+    if(e.attack>100){
+
+     e.attack=0;
+     e.charge=22;
+     e.chargeAngle=a;
+    }
+   }
+  }
+
+  // NORMAL ENEMIES
+
+  else{
+
+   e.x+=Math.cos(a)*e.speed;
+   e.y+=Math.sin(a)*e.speed;
+  }
+
+  // CONTACT DAMAGE
+
+  if(d<e.r+12&&e.type!=='bomber'){
+   hurt(e.damage);
+  }
+
+  // BOMBER
+
+  if(e.type==='bomber'&&d<e.r+18){
+
+   hurt(e.damage);
+   e.hp=0;
+   explode(e.x,e.y,50);
+  }
+
+ });
+
+ // ENEMY DEATHS
+
+ enemies=enemies.filter(e=>{
+
+  if(e.hp<=0){
+
+   kills++;
+
+   score+=e.type.startsWith('boss')?1500:100;
+
+   burst(e.x,e.y,e.color,20);
+
+   orbs.push({
+    x:e.x,
+    y:e.y,
+    value:e.type.startsWith('boss')?150:15
+   });
+
+   // SPLITTER ENEMY
+
+   if(e.type==='splitter'){
+
+    for(let i=0;i<3;i++){
+
+     let mini={
+      x:e.x+(Math.random()-.5)*35,
+      y:e.y+(Math.random()-.5)*35,
+      hp:18,
+      max:18,
+      speed:2.8,
+      r:7,
+      color:'#ff9de8',
+      type:'mini',
+      damage:8,
+      attack:0,
+      phase:0,
+      flash:0
+     };
+
+     enemies.push(mini);
+    }
+   }
+
+   // BOSS DEATH
+
+   if(e.type.startsWith('boss')){
+
+    document.getElementById('boss').style.display='none';
+
+    score+=1000;
+
+    message('BOSS DEFEATED! BONUS REWARDS');
+
+    player.hp=Math.min(player.max,player.hp+35);
+
+    gain(150);
+   }
+
+   return false;
+  }
+
+  return true;
+ });
+
+ // ENEMY PROJECTILES
+
+ enemyBullets.forEach(b=>{
+
+  b.x+=b.vx;
+  b.y+=b.vy;
+
+  if(Math.hypot(player.x-b.x,player.y-b.y)<17){
+
+   hurt(b.damage);
+   b.dead=true;
+  }
+
+ });
+
+ enemyBullets=enemyBullets.filter(b=>
+  !b.dead&&
+  b.x>-50&&b.x<W+50&&
+  b.y>-50&&b.y<H+50
+ );
+
+ // EXPERIENCE ORBS
+
+ orbs.forEach(o=>{
+
+  let d=Math.hypot(player.x-o.x,player.y-o.y);
+
+  if(d<90+up.magnet*35){
+
+   o.x+=(player.x-o.x)*.1;
+   o.y+=(player.y-o.y)*.1;
+  }
+
+  if(d<23){
+   gain(o.value);
+   o.dead=true;
+  }
+
+ });
+
+ orbs=orbs.filter(o=>!o.dead);
+
+ // PARTICLES
+
+ particles.forEach(p=>{
+
+  p.x+=p.vx;
+  p.y+=p.vy;
+
+  p.vx*=.97;
+  p.vy*=.97;
+
+  p.life--;
+ });
+
+ particles=particles.filter(p=>p.life>0);
+
+ // WAVE PROGRESSION
+
+ if(spawned>=target&&enemies.length===0){
+
+  wave++;
+
+  score+=wave*100;
+
+  player.hp=Math.min(player.max,player.hp+10);
+
+  beginWave();
+ }
+
+ // UPDATE HUD
+
+ document.getElementById('score').textContent=
+  score.toLocaleString();
+
+ document.getElementById('kills').textContent=kills;
+ document.getElementById('wave').textContent=wave;
+ document.getElementById('level').textContent=level;
+
+ document.getElementById('hptext').textContent=
+  Math.max(0,Math.ceil(player.hp))+' / '+player.max;
+
+ document.getElementById('health').style.width=
+  Math.max(0,player.hp/player.max*100)+'%';
+
+ document.getElementById('xpbar').style.width=
+  xp/need*100+'%';
+
+ document.getElementById('dash').textContent=
+  player.dash>=60?'READY':Math.floor(player.dash)+'%';
+
+ document.getElementById('weapon').textContent=
+  up.chain?'CHAIN LIGHTNING':
+  up.explosive?'EXPLOSIVE PLASMA':
+  up.homing?'HOMING PLASMA':
+  'PLASMA WEAPON';
+}
+
+// DRAW EVERYTHING
+
+function draw(){
+
+ ctx.save();
+
+ if(shake>1){
+  ctx.translate(
+   (Math.random()-.5)*shake,
+   (Math.random()-.5)*shake
+  );
+ }
+
+ ctx.fillStyle='#050510';
+ ctx.fillRect(0,0,W,H);
+
+ // BACKGROUND GRID
+
+ ctx.strokeStyle='#111d34';
+ ctx.lineWidth=1;
+
+ for(let x=0;x<W;x+=50){
+  ctx.beginPath();
+  ctx.moveTo(x,0);
+  ctx.lineTo(x,H);
+  ctx.stroke();
+ }
+
+ for(let y=0;y<H;y+=50){
+  ctx.beginPath();
+  ctx.moveTo(0,y);
+  ctx.lineTo(W,y);
+  ctx.stroke();
+ }
+
+ // XP ORBS
+
+ orbs.forEach(o=>{
+
+  ctx.shadowBlur=18;
+  ctx.shadowColor='#00eaff';
+  ctx.fillStyle='#00eaff';
+
+  ctx.beginPath();
+  ctx.arc(o.x,o.y,5,0,Math.PI*2);
+  ctx.fill();
+ });
+
+ // PLAYER BULLETS
+
+ bullets.forEach(b=>{
+
+  ctx.shadowBlur=15;
+  ctx.shadowColor=b.explosive?'#ff9a35':'#00eaff';
+
+  ctx.fillStyle=b.explosive?'#ff9a35':'#00eaff';
+
+  ctx.beginPath();
+  ctx.arc(b.x,b.y,b.radius,0,Math.PI*2);
+  ctx.fill();
+ });
+
+ // ENEMY BULLETS
+
+ enemyBullets.forEach(b=>{
+
+  ctx.shadowBlur=15;
+  ctx.shadowColor='#ff3b83';
+
+  ctx.fillStyle='#ff3b83';
+
+  ctx.beginPath();
+  ctx.arc(b.x,b.y,6,0,Math.PI*2);
+  ctx.fill();
+ });
+
+ // ENEMIES
+
+ enemies.forEach(e=>{
+
+  ctx.shadowBlur=20;
+  ctx.shadowColor=e.color;
+
+  ctx.fillStyle=e.flash>0?'white':e.color;
+
+  ctx.beginPath();
+
+  if(e.type==='boss'||e.type==='boss2'||e.type==='boss3'){
+
+   ctx.save();
+
+   ctx.translate(e.x,e.y);
+   ctx.rotate(frame*.008);
+
+   ctx.rect(-e.r,-e.r,e.r*2,e.r*2);
+   ctx.fill();
+
+   ctx.restore();
+
+  }else{
+
+   ctx.arc(e.x,e.y,e.r,0,Math.PI*2);
+   ctx.fill();
+  }
+
+  ctx.shadowBlur=0;
+  ctx.fillStyle='white';
+
+  ctx.beginPath();
+  ctx.arc(e.x,e.y,e.r*.3,0,Math.PI*2);
+  ctx.fill();
+
+  // ENEMY HEALTH BAR
+
+  if(e.hp<e.max){
+
+   ctx.fillStyle='#26334b';
+
+   ctx.fillRect(
+    e.x-e.r,
+    e.y-e.r-9,
+    e.r*2,
+    4
+   );
+
+   ctx.fillStyle=e.color;
+
+   ctx.fillRect(
+    e.x-e.r,
+    e.y-e.r-9,
+    e.r*2*Math.max(0,e.hp/e.max),
+    4
+   );
+  }
+
+ });
+
+ // LIGHTNING AND EXPLOSIONS
+
+ particles.forEach(p=>{
+
+  if(p.line){
+
+   ctx.strokeStyle='#aaffff';
+   ctx.shadowBlur=15;
+   ctx.shadowColor='#00eaff';
+   ctx.lineWidth=3;
+
+   ctx.beginPath();
+   ctx.moveTo(p.x,p.y);
+   ctx.lineTo(p.line.x,p.line.y);
+   ctx.stroke();
+  }
+
+  if(p.ring){
+
+   ctx.strokeStyle=p.color;
+   ctx.globalAlpha=p.life/p.max;
+   ctx.lineWidth=4;
+
+   ctx.beginPath();
+
+   ctx.arc(
+    p.x,p.y,
+    (1-p.life/p.max)*p.ring,
+    0,Math.PI*2
+   );
+
+   ctx.stroke();
+   ctx.globalAlpha=1;
+  }
+
+ });
+
+ // PLAYER
+
+ let a=Math.atan2(
+  mouse.y-player.y,
+  mouse.x-player.x
+ );
+
+ ctx.save();
+
+ ctx.translate(player.x,player.y);
+ ctx.rotate(a);
+
+ ctx.shadowBlur=25;
+ ctx.shadowColor='#00eaff';
+
+ ctx.fillStyle=
+  player.inv>0&&frame%6<3?'white':'#00eaff';
+
+ ctx.beginPath();
+
+ ctx.moveTo(20,0);
+ ctx.lineTo(-12,-12);
+ ctx.lineTo(-7,0);
+ ctx.lineTo(-12,12);
+
+ ctx.closePath();
+ ctx.fill();
+
+ ctx.restore();
+
+ // PARTICLES
+
+ ctx.shadowBlur=0;
+
+ particles.forEach(p=>{
+
+  if(p.line||p.ring)return;
+
+  ctx.globalAlpha=p.life/p.max;
+  ctx.fillStyle=p.color;
+
+  ctx.fillRect(p.x,p.y,3,3);
+ });
+
+ ctx.globalAlpha=1;
+
+ ctx.restore();
+}
+
+// MAIN GAME LOOP
+
+function loop(){
+
+ if(!running)return;
+
+ update();
+ draw();
+
+ if(running){
+  requestAnimationFrame(loop);
+ }
+}
+</script>
+
+
+
+<script>
+function enterGame(){
+  document.body.classList.add('playing');
+  document.getElementById('landing').classList.add('hidden');
+  document.getElementById('returnHome').classList.remove('hidden');
+  document.getElementById('overlay').classList.remove('hidden');
+  document.getElementById('menu').classList.remove('hidden');
+  document.getElementById('upgradeScreen').classList.add('hidden');
+  document.getElementById('gameover').classList.add('hidden');
+}
+function returnToHome(){
+  running=false;
+  document.body.classList.remove('playing');
+  document.getElementById('landing').classList.remove('hidden');
+  document.getElementById('returnHome').classList.add('hidden');
+  document.getElementById('overlay').classList.remove('hidden');
+  document.getElementById('menu').classList.remove('hidden');
+  document.getElementById('upgradeScreen').classList.add('hidden');
+  document.getElementById('gameover').classList.add('hidden');
+}
+</script>
+
+</body>
+</html>
